@@ -1873,6 +1873,31 @@ class DataBinderTests {
 	}
 
 	@Test
+	void disallowedFieldsCaseInsensitiveAndTurkishLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		try {
+			Locale.setDefault(new Locale("tr", "TR"));
+			TestBean testBean = new TestBean();
+			DataBinder binder = new DataBinder(testBean, "testBean");
+			binder.setDisallowedFields("BEANNAME", "Doctor.Name", "Spouse.*");
+
+			MutablePropertyValues mpvs = new MutablePropertyValues();
+			mpvs.add("name", "Allowed");
+			mpvs.add("beanName", "blocked");
+			mpvs.add("doctor.NAME", "blocked");
+			mpvs.add("SPOUSE.age", "99");
+			binder.bind(mpvs);
+
+			assertThat(testBean.getName()).isEqualTo("Allowed");
+			assertThat(binder.getBindingResult().getSuppressedFields())
+					.containsExactlyInAnyOrder("beanName", "doctor.NAME", "SPOUSE.age");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
+	@Test
 	void autoGrowWithinDefaultLimit() {
 		TestBean testBean = new TestBean();
 		DataBinder binder = new DataBinder(testBean, "testBean");
