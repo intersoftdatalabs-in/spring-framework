@@ -155,7 +155,7 @@ class RouterFunctionDslTests {
 		}
 		headers({ it.header("bar").isNotEmpty() }, ::handle)
 		resources("/org/springframework/web/servlet/function/**",
-				ClassPathResource("/org/springframework/web/servlet/function/response.txt"))
+				ClassPathResource("/org/springframework/web/servlet/function/"))
 		resources {
 			if (it.path() == "/response.txt") {
 				ClassPathResource("/org/springframework/web/servlet/function/response.txt")

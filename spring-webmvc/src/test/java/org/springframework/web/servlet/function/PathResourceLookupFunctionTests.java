@@ -96,6 +96,16 @@ class PathResourceLookupFunctionTests {
 		assertThat(result.get().getFile()).isEqualTo(defaultResource.getFile());
 	}
 
+	@Test
+	void invalidAndTraversalPathsIgnored() {
+		ClassPathResource location = new ClassPathResource("org/springframework/web/servlet/function/child/");
+		PathResourceLookupFunction function = new PathResourceLookupFunction("/resources/**", location);
+
+		assertThat(function.apply(initRequest("GET", "/resources/../response.txt"))).isEmpty();
+		assertThat(function.apply(initRequest("GET", "/resources/%2e%2e/response.txt"))).isEmpty();
+		assertThat(function.apply(initRequest("GET", "/resources/file:response.txt"))).isEmpty();
+	}
+
 	private ServerRequest initRequest(String httpMethod, String requestUri) {
 		return new DefaultServerRequest(
 				PathPatternsTestUtils.initRequest(httpMethod, requestUri, true),
