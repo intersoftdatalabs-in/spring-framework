@@ -34,12 +34,16 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.aopalliance.intercept.MethodInvocation;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.BeanClassLoaderAware;
 import org.springframework.beans.testfixture.beans.ITestBean;
 import org.springframework.beans.testfixture.beans.TestBean;
+import org.springframework.core.SpringProperties;
 import org.springframework.remoting.RemoteAccessException;
+import org.springframework.remoting.rmi.RemoteInvocationSerializingExporter;
 import org.springframework.remoting.support.DefaultRemoteInvocationExecutor;
 import org.springframework.remoting.support.RemoteInvocation;
 import org.springframework.remoting.support.RemoteInvocationResult;
@@ -56,6 +60,40 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  */
 @SuppressWarnings("deprecation")
 class HttpInvokerTests {
+
+	@BeforeEach
+	void enableDeserialization() {
+		SpringProperties.setFlag(RemoteInvocationSerializingExporter.DESERIALIZATION_ENABLED_PROPERTY_NAME);
+	}
+
+	@AfterEach
+	void resetDeserialization() {
+		SpringProperties.setProperty(RemoteInvocationSerializingExporter.DESERIALIZATION_ENABLED_PROPERTY_NAME, null);
+	}
+
+	@Test
+	void httpInvokerServiceExporterRejectsDeserializationByDefault() throws Exception {
+		SpringProperties.setProperty(RemoteInvocationSerializingExporter.DESERIALIZATION_ENABLED_PROPERTY_NAME, null);
+
+		TestBean target = new TestBean("myname", 99);
+		HttpInvokerServiceExporter exporter = new HttpInvokerServiceExporter();
+		exporter.setServiceInterface(ITestBean.class);
+		exporter.setService(target);
+		exporter.afterPropertiesSet();
+
+		ByteArrayOutputStream baos = new ByteArrayOutputStream();
+		try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+			oos.writeObject(new RemoteInvocation("getName", new Class<?>[0], new Object[0]));
+		}
+
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.setContent(baos.toByteArray());
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		assertThatIllegalStateException()
+				.isThrownBy(() -> exporter.handleRequest(request, response))
+				.withMessageContaining(RemoteInvocationSerializingExporter.DESERIALIZATION_ENABLED_PROPERTY_NAME);
+	}
 
 	@Test
 	void httpInvokerProxyFactoryBeanAndServiceExporter() {

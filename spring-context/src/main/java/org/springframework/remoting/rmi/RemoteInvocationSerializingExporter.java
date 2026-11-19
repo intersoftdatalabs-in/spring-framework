@@ -24,6 +24,7 @@ import java.io.OutputStream;
 import java.rmi.RemoteException;
 
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.core.SpringProperties;
 import org.springframework.remoting.support.RemoteInvocation;
 import org.springframework.remoting.support.RemoteInvocationBasedExporter;
 import org.springframework.remoting.support.RemoteInvocationResult;
@@ -50,6 +51,14 @@ import org.springframework.util.ClassUtils;
 @Deprecated
 public abstract class RemoteInvocationSerializingExporter extends RemoteInvocationBasedExporter
 		implements InitializingBean {
+
+	/**
+	 * System property to explicitly enable Java deserialization in
+	 * {@link #doReadRemoteInvocation}: {@value}.
+	 * <p>Disabled by default for security reasons (CVE-2016-1000027).
+	 * Can also be configured via the {@link SpringProperties} mechanism.
+	 */
+	public static final String DESERIALIZATION_ENABLED_PROPERTY_NAME = "spring.remoting.deserialization.enabled";
 
 	/**
 	 * Default content type: "application/x-java-serialized-object".
@@ -143,6 +152,12 @@ public abstract class RemoteInvocationSerializingExporter extends RemoteInvocati
 	protected RemoteInvocation doReadRemoteInvocation(ObjectInputStream ois)
 			throws IOException, ClassNotFoundException {
 
+		if (!SpringProperties.getFlag(DESERIALIZATION_ENABLED_PROPERTY_NAME)) {
+			throw new IllegalStateException("Java deserialization in RemoteInvocationSerializingExporter is disabled " +
+					"by default for security reasons (CVE-2016-1000027). Set system property or Spring property '" +
+					DESERIALIZATION_ENABLED_PROPERTY_NAME + "' to 'true' (e.g. -D" +
+					DESERIALIZATION_ENABLED_PROPERTY_NAME + "=true) to enable it.");
+		}
 		Object obj = ois.readObject();
 		if (!(obj instanceof RemoteInvocation)) {
 			throw new RemoteException("Deserialized object needs to be assignable to type [" +
