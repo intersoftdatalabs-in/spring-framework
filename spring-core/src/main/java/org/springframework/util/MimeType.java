@@ -230,7 +230,7 @@ public class MimeType implements Comparable<MimeType>, Serializable {
 		Assert.hasLength(parameter, "'parameter' must not be empty");
 		Assert.hasLength(value, "'value' must not be empty");
 		checkToken(parameter);
-		if (PARAM_CHARSET.equals(parameter)) {
+		if (PARAM_CHARSET.equalsIgnoreCase(parameter)) {
 			if (this.resolvedCharset == null) {
 				this.resolvedCharset = Charset.forName(unquote(value));
 			}
@@ -467,6 +467,13 @@ public class MimeType implements Comparable<MimeType>, Serializable {
 	 * {@code MimeType} are equal, performing case-insensitive comparisons
 	 * for {@link Charset Charsets}.
 	 * @since 4.2
+	/**
+	 * Determine if the parameters in this {@code MimeType} and the supplied
+	 * {@code MimeType} are equal, performing case-insensitive comparisons
+	 * for parameter names and {@link Charset Charsets}, and disregarding
+	 * quoting of parameter values, so that, for example, {@code spring="framework"}
+	 * and {@code spring=framework} are considered equal.
+	 * @since 4.2
 	 */
 	private boolean parametersAreEqual(MimeType other) {
 		if (this.parameters.size() != other.parameters.size()) {
@@ -478,7 +485,7 @@ public class MimeType implements Comparable<MimeType>, Serializable {
 			if (!other.parameters.containsKey(key)) {
 				return false;
 			}
-			if (PARAM_CHARSET.equals(key)) {
+			if (PARAM_CHARSET.equalsIgnoreCase(key)) {
 				if (!ObjectUtils.nullSafeEquals(getCharset(), other.getCharset())) {
 					return false;
 				}
@@ -495,7 +502,22 @@ public class MimeType implements Comparable<MimeType>, Serializable {
 	public int hashCode() {
 		int result = this.type.hashCode();
 		result = 31 * result + this.subtype.hashCode();
-		result = 31 * result + this.parameters.hashCode();
+		result = 31 * result + parametersHashCode();
+		return result;
+	}
+
+	/**
+	 * Compute a hash code for the parameters map, consistent with
+	 * {@link #parametersAreEqual}: normalizing parameter names and
+	 * {@link Charset Charsets}, and disregarding quoting of parameter values.
+	 */
+	private int parametersHashCode() {
+		int result = 0;
+		for (Map.Entry<String, String> entry : this.parameters.entrySet()) {
+			String key = entry.getKey();
+			Object value = (PARAM_CHARSET.equalsIgnoreCase(key) ? getCharset() : unquote(entry.getValue()));
+			result += key.toLowerCase(Locale.ROOT).hashCode() ^ ObjectUtils.nullSafeHashCode(value);
+		}
 		return result;
 	}
 
@@ -561,7 +583,7 @@ public class MimeType implements Comparable<MimeType>, Serializable {
 			if (comp != 0) {
 				return comp;
 			}
-			if (PARAM_CHARSET.equals(thisAttribute)) {
+			if (PARAM_CHARSET.equalsIgnoreCase(thisAttribute)) {
 				Charset thisCharset = getCharset();
 				Charset otherCharset = other.getCharset();
 				if (thisCharset != otherCharset) {

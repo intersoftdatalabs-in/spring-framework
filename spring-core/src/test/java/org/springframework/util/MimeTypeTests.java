@@ -98,13 +98,22 @@ class MimeTypeTests {
 	}
 
 	@Test
-	void parseQuotedSeparator() {
+	void parseQuotedParameterValue() {
 		String s = "application/xop+xml;charset=utf-8;type=\"application/soap+xml;action=\\\"https://x.y.z\\\"\"";
 		MimeType mimeType = MimeType.valueOf(s);
 		assertThat(mimeType.getType()).as("Invalid type").isEqualTo("application");
 		assertThat(mimeType.getSubtype()).as("Invalid subtype").isEqualTo("xop+xml");
 		assertThat(mimeType.getCharset()).as("Invalid charset").isEqualTo(StandardCharsets.UTF_8);
 		assertThat(mimeType.getParameter("type")).isEqualTo("\"application/soap+xml;action=\\\"https://x.y.z\\\"\"");
+	}
+
+	@Test  // gh-36730
+	void parseParameterWithQuotedPair() {
+		String s = "text/plain;twelve=\"1\\\"2\"";
+		MimeType mimeType = MimeType.valueOf(s);
+		assertThat(mimeType.getType()).as("Invalid type").isEqualTo("text");
+		assertThat(mimeType.getSubtype()).as("Invalid subtype").isEqualTo("plain");
+		assertThat(mimeType.getParameter("twelve")).isEqualTo("\"1\\\"2\"");
 	}
 
 	@Test
@@ -286,6 +295,13 @@ class MimeTypeTests {
 				MimeTypeUtils.parseMimeType("audio/*;attr=\""));
 	}
 
+	@Test  // gh-36971
+	void parseMimeTypeWrappedInQuotes() {
+		assertThatExceptionOfType(InvalidMimeTypeException.class)
+				.isThrownBy(() -> MimeTypeUtils.parseMimeType("\"application/xml\""))
+				.withMessageContaining("Invalid token character '\"'");
+	}
+
 	@Test
 	void parseMimeTypeNull() {
 		assertThatExceptionOfType(InvalidMimeTypeException.class).isThrownBy(() ->
@@ -408,6 +424,28 @@ class MimeTypeTests {
 		MimeType m2 = new MimeType("text", "plain", singletonMap("charset", "utf-8"));
 		assertThat(m2).isEqualTo(m1);
 		assertThat(m1).isEqualTo(m2);
+		assertThat(m1.compareTo(m2)).isEqualTo(0);
+		assertThat(m2.compareTo(m1)).isEqualTo(0);
+	}
+
+	@Test
+	void equalsIsCaseInsensitiveForParameterNames() {
+		MimeType m1 = new MimeType("text", "plain", singletonMap("Spring", "framework"));
+		MimeType m2 = new MimeType("text", "plain", singletonMap("spring", "framework"));
+		assertThat(m1).isEqualTo(m2);
+		assertThat(m2).isEqualTo(m1);
+		assertThat(m1).hasSameHashCodeAs(m2);
+		assertThat(m1.compareTo(m2)).isEqualTo(0);
+		assertThat(m2.compareTo(m1)).isEqualTo(0);
+	}
+
+	@Test
+	void equalsIsCaseInsensitiveForCharsetParameterName() {
+		MimeType m1 = new MimeType("text", "plain", singletonMap("Charset", "UTF-8"));
+		MimeType m2 = new MimeType("text", "plain", singletonMap("charset", "utf-8"));
+		assertThat(m1).isEqualTo(m2);
+		assertThat(m2).isEqualTo(m1);
+		assertThat(m1).hasSameHashCodeAs(m2);
 		assertThat(m1.compareTo(m2)).isEqualTo(0);
 		assertThat(m2.compareTo(m1)).isEqualTo(0);
 	}
