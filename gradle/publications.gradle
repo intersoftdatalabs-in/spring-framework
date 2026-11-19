@@ -8,10 +8,10 @@ publishing {
 					name = project.description
 					description = project.description
 				}
-				url = "https://github.com/spring-projects/spring-framework"
+				url = "https://github.com/intersoftdatalabs-in/spring-framework"
 				organization {
-					name = "Spring IO"
-					url = "https://spring.io/projects/spring-framework"
+					name = "Intersoft Data Labs (Java 8 LTS Fork of Spring Framework)"
+					url = "https://github.com/intersoftdatalabs-in/spring-framework"
 				}
 				licenses {
 					license {
@@ -21,9 +21,9 @@ publishing {
 					}
 				}
 				scm {
-					url = "https://github.com/spring-projects/spring-framework"
-					connection = "scm:git:git://github.com/spring-projects/spring-framework"
-					developerConnection = "scm:git:git://github.com/spring-projects/spring-framework"
+					url = "https://github.com/intersoftdatalabs-in/spring-framework"
+					connection = "scm:git:git://github.com/intersoftdatalabs-in/spring-framework.git"
+					developerConnection = "scm:git:ssh://git@github.com/intersoftdatalabs-in/spring-framework.git"
 				}
 				developers {
 					developer {
@@ -34,7 +34,7 @@ publishing {
 				}
 				issueManagement {
 					system = "GitHub"
-					url = "https://github.com/spring-projects/spring-framework/issues"
+					url = "https://github.com/intersoftdatalabs-in/spring-framework/issues"
 				}
 			}
 			versionMapping {
@@ -44,6 +44,16 @@ publishing {
 				usage('java-runtime') {
 					fromResolutionResult()
 				}
+			}
+		}
+	}
+	repositories {
+		maven {
+			name = "GitHubPackages"
+			url = uri("https://maven.pkg.github.com/intersoftdatalabs-in/spring-framework")
+			credentials {
+				username = System.getenv("GITHUB_ACTOR") ?: project.findProperty("gpr.user")
+				password = System.getenv("GITHUB_TOKEN") ?: project.findProperty("gpr.key")
 			}
 		}
 	}
