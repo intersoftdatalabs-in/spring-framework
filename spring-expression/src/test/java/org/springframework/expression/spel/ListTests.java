@@ -18,6 +18,7 @@ package org.springframework.expression.spel;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -155,6 +156,19 @@ public class ListTests extends AbstractExpressionTests {
 		else {
 			assertThat(inlineList.isConstant()).isFalse();
 		}
+	}
+
+	@Test
+	@SuppressWarnings({"rawtypes", "unchecked", "deprecation"})
+	public void testConstantListIsLazilyCachedAndImmutable() {
+		SpelExpressionParser parser = new SpelExpressionParser();
+		SpelExpression expression = (SpelExpression) parser.parseExpression("{1, 2, 3, 4}");
+		InlineList inlineList = (InlineList) expression.getAST();
+		assertThat(inlineList.isConstant()).isTrue();
+		List list1 = inlineList.getConstantValue();
+		List list2 = expression.getValue(List.class);
+		assertThat(list1).containsExactly(1, 2, 3, 4).isSameAs(list2);
+		assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(() -> list1.add(999));
 	}
 
 	@Test

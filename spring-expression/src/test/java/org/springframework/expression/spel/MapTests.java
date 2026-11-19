@@ -135,6 +135,19 @@ public class MapTests extends AbstractExpressionTests {
 	}
 
 	@Test
+	@SuppressWarnings({"rawtypes", "unchecked", "deprecation"})
+	public void testConstantMapIsLazilyCachedAndImmutable() {
+		SpelExpressionParser parser = new SpelExpressionParser();
+		SpelExpression expression = (SpelExpression) parser.parseExpression("{1 : 2, 3 : 4}");
+		InlineMap inlineMap = (InlineMap) expression.getAST();
+		assertThat(inlineMap.isConstant()).isTrue();
+		Map map1 = inlineMap.getConstantValue();
+		Map map2 = expression.getValue(Map.class);
+		assertThat(map1).containsEntry(1, 2).containsEntry(3, 4).isSameAs(map2);
+		assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(() -> map1.put(99, "X"));
+	}
+
+	@Test
 	public void testInlineMapWriting() {
 		// list should be unmodifiable
 		assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(() ->
