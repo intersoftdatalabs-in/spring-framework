@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "fork_id": "spring-framework-5.3",
+  "projects": [
+    {
+      "id": "percussioncms-java8",
+      "repo": "https://github.com/intersoftdatalabs-in/percussioncms-java8",
+      "default_branch": "main",
+      "active": true,
+      "consumed_artifacts": [
+        "spring-aop",
+        "spring-aspects",
+        "spring-beans",
+        "spring-context",
+        "spring-context-support",
+        "spring-core",
+        "spring-expression",
+        "spring-jdbc",
+        "spring-jms",
+        "spring-messaging",
+        "spring-orm",
+        "spring-oxm",
+        "spring-test",
+        "spring-tx",
+        "spring-web",
+        "spring-webmvc"
+      ]
+    }
+  ]
+}
